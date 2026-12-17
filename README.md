@@ -304,10 +304,11 @@ Every run writes a summary (disable with `summary: false`): one row per pool wit
 
 ## Security
 
-- Fork pull requests get no secrets and must not run on self-hosted runners; with `untrusted: fallback` (default) they — and `pull_request_target` and Dependabot runs — always get a runs-on tier, without credentials or API calls.
+- With `untrusted: fallback` (default), pull requests from forks, `pull_request_target` runs and Dependabot runs get a `runs-on` tier without credentials or API calls. **Other events (for example `issue_comment`, `workflow_run`) are treated as trusted.** Call the action only from workflows triggered by `push`, `pull_request`, `merge_group`, `workflow_dispatch` or `schedule`.
 - App tokens are limited to reading runners (`organization_self_hosted_runners: read` / `administration: read` for this repository) and revoked when the step ends; tokens are masked in logs.
-- `config-file` cannot relax the untrusted guard or change the API URL, and is ignored for untrusted runs; workflow-command output is escaped.
+- `config-file` cannot relax the untrusted guard or change the API URL, and is ignored for untrusted runs. Error and warning lines are escaped; some other log lines print API values as they are. In a public repository, set `summary: false` and `annotate: none`.
 - The action has no runtime network access beyond the GitHub API URL and ships as a single bundled file (`dist/index.mjs`).
+- **This action is not an isolation boundary.** A pull request from a fork runs the workflow file of the fork, so it can write its own `runs-on` and never call this action. Protect self-hosted runners with repository and organization settings. See [SECURITY.md](SECURITY.md).
 
 ## Development
 
