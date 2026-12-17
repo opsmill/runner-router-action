@@ -1,7 +1,8 @@
-# select-runner
+# runner-router-action
 
-[![ci](https://github.com/meabed/select-runner/actions/workflows/ci.yml/badge.svg)](https://github.com/meabed/select-runner/actions/workflows/ci.yml)
-[![release](https://img.shields.io/github/v/release/meabed/select-runner)](https://github.com/meabed/select-runner/releases)
+[![ci](https://github.com/opsmill/runner-router-action/actions/workflows/ci.yml/badge.svg)](https://github.com/opsmill/runner-router-action/actions/workflows/ci.yml)
+
+> OpsMill's maintained copy of [meabed/select-runner](https://github.com/meabed/select-runner) (MIT), taken at upstream commit `3ca913ac6067da12e02b01cf4b522178f258bf29` (v3.0.0). It does not track upstream. See [PROVENANCE.md](PROVENANCE.md) for what was reviewed and changed. **Always call it by a full 40-character commit SHA, never by a tag or branch.** In the examples below, replace `<full-40-character-commit-sha>` with the commit you reviewed, and pin the other actions the same way.
 
 GitHub Action that **routes jobs to your self-hosted runners when they are free, and down an ordered fallback chain when they are not** — another self-hosted pool, a runner provider (Blacksmith, Depot, Namespace, …), GitHub-hosted runners. It outputs ready-to-use `runs-on` values.
 
@@ -29,7 +30,7 @@ jobs:
       runs-on: ${{ steps.select.outputs.runs-on }}
     steps:
       - id: select
-        uses: meabed/select-runner@v3
+        uses: opsmill/runner-router-action@<full-40-character-commit-sha>
         with:
           labels: self-hosted, linux, x64
           fallback: ubuntu-latest
@@ -49,7 +50,7 @@ jobs:
 
 ```yaml
 - id: select
-  uses: meabed/select-runner@v3
+  uses: opsmill/runner-router-action@<full-40-character-commit-sha>
   with:
     app-client-id: ${{ vars.RUNNERS_APP_CLIENT_ID }}
     app-private-key: ${{ secrets.RUNNERS_APP_PRIVATE_KEY }}
@@ -91,7 +92,7 @@ jobs:
       test-self-hosted: ${{ steps.select.outputs.test-self-hosted }}
     steps:
       - id: select
-        uses: meabed/select-runner@v3
+        uses: opsmill/runner-router-action@<full-40-character-commit-sha>
         with:
           app-client-id: ${{ vars.RUNNERS_APP_CLIENT_ID }}
           app-private-key: ${{ secrets.RUNNERS_APP_PRIVATE_KEY }}
@@ -133,7 +134,7 @@ Every input except credentials can come from `config` (a YAML string) or `config
 #     build: [{ labels: 'self-hosted, x64' }, blacksmith-4vcpu-ubuntu-2404, ubuntu-latest]
 
 - id: select
-  uses: meabed/select-runner@v3
+  uses: opsmill/runner-router-action@<full-40-character-commit-sha>
   with:
     config: ${{ vars.SELECT_RUNNER_CONFIG }}
     app-private-key: ${{ secrets.RUNNERS_APP_PRIVATE_KEY }}
@@ -308,10 +309,6 @@ Every run writes a summary (disable with `summary: false`): one row per pool wit
 - `config-file` cannot relax the untrusted guard or change the API URL, and is ignored for untrusted runs; workflow-command output is escaped.
 - The action has no runtime network access beyond the GitHub API URL and ships as a single bundled file (`dist/index.mjs`).
 
-## For AI agents
-
-[`llms.txt`](llms.txt) is a compact, machine-oriented reference (inputs, tier schema, outputs, decision rules, examples). Contributors and coding agents: see [AGENTS.md](AGENTS.md).
-
 ## Development
 
 ```bash
@@ -320,7 +317,7 @@ bun test           # unit + end-to-end tests (a local server stands in for the G
 bun run verify     # lint + format + typecheck + tests + build, and dist/ must be committed
 ```
 
-Releases are cut by semantic-release from conventional commits on `master`; the moving major tag (`v1`) follows the latest release.
+No releases or tags are published from this repository. Call the action by full commit SHA.
 
 ## License
 
