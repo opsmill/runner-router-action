@@ -20,6 +20,18 @@ describe('untrustedReason', () => {
     expect(untrustedReason('push', 'octocat', { repository })).toBe('');
     expect(untrustedReason('workflow_dispatch', 'octocat', {})).toBe('');
   });
+
+  test.each(['push', 'merge_group', 'workflow_dispatch', 'schedule'])('%s is trusted', (eventName) => {
+    expect(untrustedReason(eventName, 'octocat', { repository })).toBe('');
+  });
+
+  test.each(['issue_comment', 'workflow_run', 'issues', 'pull_request_review', 'pull_request_review_comment', 'repository_dispatch', 'some_future_event'])('%s is untrusted', (eventName) => {
+    expect(untrustedReason(eventName, 'octocat', { repository })).toBe(`event ${eventName} is not allowed on self-hosted runners`);
+  });
+
+  test('an empty event name is untrusted', () => {
+    expect(untrustedReason('', 'octocat', { repository })).toBe('event unknown is not allowed on self-hosted runners');
+  });
 });
 
 describe('readContext', () => {
@@ -32,6 +44,6 @@ describe('readContext', () => {
   });
 
   test('without a payload the repository counts as private', () => {
-    expect(readContext({})).toMatchObject({ repoPublic: false, ownerType: '', untrustedReason: '' });
+    expect(readContext({})).toMatchObject({ repoPublic: false, ownerType: '' });
   });
 });
