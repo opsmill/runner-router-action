@@ -41,8 +41,9 @@ inputs:
       first enabled runs-on tier. Default auto.
   untrusted:
     description: >-
-      fallback keeps fork pull requests, pull_request_target and Dependabot runs off self-hosted runners
-      (first runs-on tier, no API call); allow treats them like any run. Default fallback.
+      fallback keeps every event except push, pull_request, merge_group, workflow_dispatch and schedule, plus
+      fork pull requests, pull_request_target and Dependabot runs, off self-hosted runners (first runs-on tier,
+      no API call); allow treats them like any run. Default fallback.
   scope:
     description: >-
       Where to list runners: auto (org for organizations, repo for personal accounts), or a comma list of org,
