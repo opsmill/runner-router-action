@@ -45,7 +45,7 @@ function resolveScopes(settings: Settings, context: RunContext): Scope[] {
 
 async function selectWithRunners(settings: Settings, context: RunContext, options: SelectOptions): Promise<Outcome> {
   const stats = { requests: 0 };
-  const api: ApiOptions = { apiUrl: settings.apiUrl, timeoutSeconds: settings.timeoutSeconds, retries: settings.retries, log: (message) => console.log(message), stats };
+  const api: ApiOptions = { apiUrl: settings.apiUrl, timeoutSeconds: settings.timeoutSeconds, retries: settings.retries, log: (message) => console.log(oneLine(message)), stats };
   const scopes = resolveScopes(settings, context);
   const useApp = Boolean(settings.appClientId && settings.appPrivateKey);
   const token = useApp ? await mintInstallationToken(api, settings, scopes) : settings.token;
@@ -115,7 +115,7 @@ function capacity(counts: Decision['counts'] | undefined) {
 function writeSummary(settings: Settings, context: RunContext, outcome: Outcome, elapsedMs: number) {
   const file = process.env.GITHUB_STEP_SUMMARY;
   if (!settings.summary || !file) return;
-  const cell = (value: string) => value.replaceAll('|', '\\|').replaceAll('\n', ' ');
+  const cell = (value: string) => oneLine(value).replaceAll('|', '\\|');
   const code = (value: string) => `\`${cell(value)}\``;
   const lines = ['### 🏃 Runner selection', '', '| Pool | Runs on | Tier | Self-hosted | Reason |', '| --- | --- | --- | --- | --- |'];
   for (const decision of outcome.decisions) {
@@ -144,6 +144,12 @@ function writeSummary(settings: Settings, context: RunContext, outcome: Outcome,
   appendFileSync(file, `${lines.join('\n')}\n`);
 }
 
+// A value printed in a log line or a summary cell must stay on one line: a name with a newline followed by
+// "::" would start a workflow command. Control characters and line separators become a space.
+function oneLine(value: string) {
+  return value.replace(/[\p{Cc}\u2028\u2029]+/gu, ' ');
+}
+
 // Workflow command data must not carry raw %, CR or LF (a newline would start a new command).
 function commandData(value: string) {
   return value.replaceAll('%', '%25').replaceAll('\r', '%0D').replaceAll('\n', '%0A');
@@ -169,10 +175,10 @@ async function run() {
     : { decisions: settings.pools.map((pool) => selectPool(pool, [], options)), notes: [], auth: 'none' as const, scopes: [], requests: 0, polls: 0 };
 
   for (const decision of outcome.decisions) {
-    console.log(`[${decision.pool}] ${decision.reason} → runs-on: ${describe(decision.runsOn)}`);
+    console.log(oneLine(`[${decision.pool}] ${decision.reason} → runs-on: ${describe(decision.runsOn)}`));
     if (decision.overflowed && !decision.selfHosted && settings.annotate !== 'none') console.log(`::${settings.annotate} title=select-runner (${decision.pool})::${commandData(decision.reason)}`);
   }
-  for (const note of outcome.notes) console.log(note);
+  for (const note of outcome.notes) console.log(oneLine(note));
   writeOutputs(outcome.decisions);
   writeSummary(settings, context, outcome, Date.now() - startedAt);
 }

@@ -31,6 +31,10 @@ This copy does not track upstream. Upstream changes are not merged automatically
 
 `src/`, `action.yml`, `dist/` and the tests are unchanged in this first step. The release tooling devDependencies (semantic-release and its tree) are still in `package.json` and `bun.lock`: removing them changes the lockfile, so it is a separate pull request. Updates of the pinned actions are manual for now.
 
+## Changes made to the log lines
+
+1. `src/main.ts`: log lines and job summary cells that print a value from the GitHub API or from the inputs now replace control characters and line separators with a space. Before, the lines for skipped runner groups and deprecated runners, the retry messages and the decision line printed such values as they were. A group or runner name with a newline followed by `::` could start a workflow command. `dist/index.mjs` is rebuilt.
+
 ## Rules for using and updating this copy
 
 - Call the action by full 40-character commit SHA. This repository does not publish tags, and its rules forbid creating them. Check that the SHA is a commit of `main` of this repository (on a clone, `git branch -r --contains <sha>` must list `origin/main`): GitHub also resolves the commit SHAs of forks under the parent's name.

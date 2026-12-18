@@ -8,7 +8,7 @@ import { join } from 'node:path';
 type FakeRunner = { id: number; name: string; status: 'online' | 'offline'; busy: boolean; labels: { name: string }[]; version: string };
 
 // Mutable fake org: one usable group (Default) and one restricted to another workflow.
-const state = { runners: [] as FakeRunner[], restricted: [] as FakeRunner[], listCalls: 0, becomeIdleAfter: 0 };
+const state = { runners: [] as FakeRunner[], restricted: [] as FakeRunner[], restrictedName: 'deploy', listCalls: 0, becomeIdleAfter: 0 };
 const server = Bun.serve({
   port: 0,
   fetch(request) {
@@ -19,7 +19,7 @@ const server = Bun.serve({
         total_count: 2,
         runner_groups: [
           { id: 1, name: 'Default', allows_public_repositories: false, restricted_to_workflows: false, selected_workflows: [] },
-          { id: 2, name: 'deploy', allows_public_repositories: false, restricted_to_workflows: true, selected_workflows: ['acme/app/.github/workflows/deploy.yml@main'] },
+          { id: 2, name: state.restrictedName, allows_public_repositories: false, restricted_to_workflows: true, selected_workflows: ['acme/app/.github/workflows/deploy.yml@main'] },
         ],
       });
     }
@@ -135,6 +135,23 @@ describe('against a fake GitHub API', () => {
     expect(result.outputs).toMatchObject({ 'self-hosted': 'false', registered: '0' });
     expect(result.summary).toContain('runner group not usable here: deploy (other workflows only)');
     state.restricted = [];
+  });
+
+  test('a group name with a newline cannot start a workflow command', async () => {
+    state.runners = [];
+    state.restrictedName = 'deploy\n::add-mask::boom';
+    const result = await runAction({ labels: 'self-hosted, arm64', token: 'test-token' });
+    state.restrictedName = 'deploy';
+    expect(result.stdout).not.toMatch(/^::add-mask::boom/m);
+    expect(result.stdout).toContain('runner group not usable here: deploy ::add-mask::boom (other workflows only)');
+    expect(result.summary).toContain('runner group not usable here: deploy ::add-mask::boom (other workflows only)');
+  });
+
+  test('control characters in a runner name stay out of the job summary', async () => {
+    state.runners = [runner('mac-1\r\n| injected |', ['self-hosted', 'arm64'])];
+    const result = await runAction({ labels: 'self-hosted, arm64', token: 'test-token' });
+    expect(result.summary).not.toContain('\r');
+    expect(result.summary).toContain('`mac-1 \\| injected \\|`');
   });
 
   test('pools: several routes from one listing, flat and JSON outputs', async () => {
