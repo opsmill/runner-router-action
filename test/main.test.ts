@@ -90,6 +90,19 @@ describe('without the API', () => {
     expect(result.outputs).toMatchObject({ 'self-hosted': 'false', reason: 'untrusted run (pull request from fork mallory/app)' });
   });
 
+  test('events outside the allowed list never reach self-hosted runners', async () => {
+    const event = { repository: { full_name: 'acme/app', private: false } };
+    const result = await runAction({ labels: 'self-hosted', token: 'test-token' }, event, 'issue_comment');
+    expect(result.exitCode).toBe(0);
+    expect(result.outputs).toMatchObject({ 'self-hosted': 'false', reason: 'untrusted run (event issue_comment is not allowed on self-hosted runners)' });
+  });
+
+  test('untrusted: allow lets an event outside the allowed list reach the normal decision', async () => {
+    const event = { repository: { full_name: 'acme/app', private: false } };
+    const result = await runAction({ labels: 'self-hosted', token: 'test-token', untrusted: 'allow', force: 'self-hosted' }, event, 'issue_comment');
+    expect(result.outputs).toMatchObject({ 'self-hosted': 'true', reason: 'forced to self-hosted' });
+  });
+
   test('missing credentials: warn and fall back, or fail with fail-on-error', async () => {
     const warned = await runAction({ labels: 'self-hosted' });
     expect(warned.exitCode).toBe(0);

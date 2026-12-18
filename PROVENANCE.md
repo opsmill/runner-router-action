@@ -31,10 +31,15 @@ This copy does not track upstream. Upstream changes are not merged automatically
 
 `src/`, `action.yml`, `dist/` and the tests are unchanged in this first step. The release tooling devDependencies (semantic-release and its tree) are still in `package.json` and `bun.lock`: removing them changes the lockfile, so it is a separate pull request. Updates of the pinned actions are manual for now.
 
+## Changes made in the second step
+
+1. Event allowlist in `src/context.ts` (and the rebuilt `dist/index.mjs`): only `push`, `pull_request`, `merge_group`, `workflow_dispatch` and `schedule` can reach self-hosted runners. Upstream treated every event it did not list as dangerous (`pull_request_target`, Dependabot, fork pull requests) as trusted, for example `issue_comment` and `workflow_run`. An empty event name is also untrusted. `untrusted: allow` still switches the guard off.
+2. Removed `semantic-release` and its three `@semantic-release/*` plugins from `devDependencies`. The lockfile went from 543 to 59 entries. No remaining package changed version or integrity hash, and the runtime dependencies `yaml` and `zod` are unchanged.
+
 ## Rules for using and updating this copy
 
 - Call the action by full 40-character commit SHA. This repository does not publish tags, and its rules forbid creating them. Check that the SHA is a commit of `main` of this repository (on a clone, `git branch -r --contains <sha>` must list `origin/main`): GitHub also resolves the commit SHAs of forks under the parent's name.
-- Call it only from workflows triggered by `push`, `pull_request`, `merge_group`, `workflow_dispatch` or `schedule`. The action treats other events (for example `issue_comment`, `workflow_run`) as trusted.
+- Call it from workflows triggered by `push`, `pull_request`, `merge_group`, `workflow_dispatch` or `schedule`. The action sends every other event to the fallback tier. Do not set `untrusted: allow`.
 - Do not use `config-file`. Use only cloud runner labels in the `runs-on` fallback tiers.
 - The action does not protect self-hosted runners from a fork pull request that rewrites its own `runs-on`. Use repository and organization settings for that.
 - Every change to `src/` or `dist/` needs a new review: rebuild `dist/` and compare byte for byte, run the tests, and review security again.

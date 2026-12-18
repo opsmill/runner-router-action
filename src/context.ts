@@ -27,13 +27,15 @@ function readPayload(path: string | undefined): EventPayload {
   }
 }
 
-const PULL_REQUEST_EVENTS = new Set(['pull_request', 'pull_request_review', 'pull_request_review_comment']);
+// Only these events may reach self-hosted runners. Any other event, including one GitHub adds later, is untrusted.
+const TRUSTED_EVENTS = new Set(['push', 'pull_request', 'merge_group', 'workflow_dispatch', 'schedule']);
 const UNTRUSTED_ACTORS = new Set(['dependabot[bot]']);
 
 export function untrustedReason(eventName: string, actor: string, payload: EventPayload) {
   if (eventName === 'pull_request_target') return 'pull_request_target event';
   if (UNTRUSTED_ACTORS.has(actor)) return `actor ${actor}`;
-  if (!PULL_REQUEST_EVENTS.has(eventName)) return '';
+  if (!TRUSTED_EVENTS.has(eventName)) return `event ${eventName || 'unknown'} is not allowed on self-hosted runners`;
+  if (eventName !== 'pull_request') return '';
   const head = payload.pull_request?.head?.repo?.full_name;
   const base = payload.repository?.full_name;
   if (!head) return 'pull request from a deleted fork';
