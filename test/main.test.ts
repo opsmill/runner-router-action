@@ -8,11 +8,12 @@ import { join } from 'node:path';
 type FakeRunner = { id: number; name: string; status: 'online' | 'offline'; busy: boolean; labels: { name: string }[]; version: string };
 
 // Mutable fake org: one usable group (Default) and one restricted to another workflow.
-const state = { runners: [] as FakeRunner[], restricted: [] as FakeRunner[], restrictedName: 'deploy', listCalls: 0, becomeIdleAfter: 0 };
+const state = { runners: [] as FakeRunner[], restricted: [] as FakeRunner[], restrictedName: 'deploy', fail500: false, listCalls: 0, becomeIdleAfter: 0 };
 const server = Bun.serve({
   port: 0,
   fetch(request) {
     const url = new URL(request.url);
+    if (state.fail500) return new Response('boom', { status: 500, headers: { 'retry-after': '1' } });
     if (request.headers.get('authorization') !== 'Bearer test-token') return Response.json({ message: 'Bad credentials' }, { status: 401 });
     if (url.pathname === '/orgs/acme/actions/runner-groups') {
       return Response.json({
@@ -140,11 +141,31 @@ describe('against a fake GitHub API', () => {
   test('a group name with a newline cannot start a workflow command', async () => {
     state.runners = [];
     state.restrictedName = 'deploy\n::add-mask::boom';
-    const result = await runAction({ labels: 'self-hosted, arm64', token: 'test-token' });
-    state.restrictedName = 'deploy';
+    try {
+      const result = await runAction({ labels: 'self-hosted, arm64', token: 'test-token' });
+      expect(result.stdout).not.toMatch(/^::add-mask::boom/m);
+      expect(result.stdout).toContain('runner group not usable here: deploy ::add-mask::boom (other workflows only)');
+    } finally {
+      state.restrictedName = 'deploy';
+    }
+  });
+
+  test('a tier name with a newline cannot split the decision line', async () => {
+    state.runners = [];
+    const result = await runAction({ candidates: '- labels: self-hosted\n  name: "a\\n::add-mask::boom"\n- ubuntu-24.04', token: 'test-token' });
     expect(result.stdout).not.toMatch(/^::add-mask::boom/m);
-    expect(result.stdout).toContain('runner group not usable here: deploy ::add-mask::boom (other workflows only)');
-    expect(result.summary).toContain('runner group not usable here: deploy ::add-mask::boom (other workflows only)');
+    expect(result.stdout).toContain('passed over a ::add-mask::boom (0 idle, need 1)');
+  });
+
+  test('a retry message cannot start a workflow command', async () => {
+    state.fail500 = true;
+    try {
+      const result = await runAction({ labels: 'self-hosted', token: 'test-token', owner: 'acme\n::add-mask::boom', retries: '1' });
+      expect(result.stdout).not.toMatch(/^::add-mask::boom/m);
+      expect(result.stdout).toContain('/orgs/acme ::add-mask::boom/actions/runner-groups');
+    } finally {
+      state.fail500 = false;
+    }
   });
 
   test('control characters in a runner name stay out of the job summary', async () => {
@@ -152,6 +173,13 @@ describe('against a fake GitHub API', () => {
     const result = await runAction({ labels: 'self-hosted, arm64', token: 'test-token' });
     expect(result.summary).not.toContain('\r');
     expect(result.summary).toContain('`mac-1 \\| injected \\|`');
+  });
+
+  test('tabs and Unicode line separators in a runner name are replaced in the job summary', async () => {
+    state.runners = [runner('mac-\u2028\u0085\t1', ['self-hosted', 'arm64'])];
+    const result = await runAction({ labels: 'self-hosted, arm64', token: 'test-token' });
+    expect(result.summary).not.toMatch(/[\u2028\u0085\t]/);
+    expect(result.summary).toContain('`mac- 1`');
   });
 
   test('pools: several routes from one listing, flat and JSON outputs', async () => {
