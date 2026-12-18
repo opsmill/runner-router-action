@@ -150,10 +150,11 @@ function oneLine(value: string) {
   return value.replace(/[\p{Cc}\u2028\u2029]+/gu, ' ');
 }
 
-// Every plain log line goes through here. Workflow command lines (::warning, ::error, ::notice, ::add-mask) use
-// console.log directly and carry data escaped by commandData.
+// Every plain log line goes through here. The runner also reads the older command form ##[command] anywhere in a
+// line, so "##[" is written as "## [". Workflow command lines use console.log directly: ::warning, ::error and
+// ::notice carry data escaped by commandData, and ::add-mask carries the token as it is.
 function log(line: string) {
-  console.log(oneLine(line));
+  console.log(oneLine(line).replaceAll('##[', '## ['));
 }
 
 // Workflow command data must not carry raw %, CR or LF (a newline would start a new command).

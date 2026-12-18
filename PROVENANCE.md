@@ -33,7 +33,7 @@ This copy does not track upstream. Upstream changes are not merged automatically
 
 ## Changes made to the log lines
 
-1. `src/main.ts`: plain log lines and job summary cells now replace control characters and line separators with a space (`log` and `oneLine`). Before, the retry messages (owner, path and API error text), the decision line (tier names and reasons) and the notes for skipped runner groups and deprecated runners (group and runner names) were printed as they were, so a newline followed by `::` in one of these values could start a workflow command. Workflow command lines were already escaped. Action outputs keep the original values. `dist/index.mjs` is rebuilt.
+1. `src/main.ts`: plain log lines and job summary cells now replace control characters and line separators with a space (`log` and `oneLine`). Before, the retry messages (owner, path and API error text), the decision line (tier names and reasons) and the notes for skipped runner groups and deprecated runners (group and runner names) were printed as they were, so a newline followed by `::`, or `##[` anywhere, in one of these values could start a workflow command. The runner reads `##[` anywhere in a line. Plain log lines now write it as `## [`. Workflow command lines were already escaped. Action outputs keep the original values. `dist/index.mjs` is rebuilt.
 
 ## Rules for using and updating this copy
 

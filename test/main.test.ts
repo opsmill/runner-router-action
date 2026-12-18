@@ -150,6 +150,18 @@ describe('against a fake GitHub API', () => {
     }
   });
 
+  test('a group name with the older command form cannot start a workflow command', async () => {
+    state.runners = [];
+    state.restrictedName = 'deploy ##[add-mask]boom';
+    try {
+      const result = await runAction({ labels: 'self-hosted, arm64', token: 'test-token' });
+      expect(result.stdout).not.toContain('##[');
+      expect(result.stdout).toContain('runner group not usable here: deploy ## [add-mask]boom (other workflows only)');
+    } finally {
+      state.restrictedName = 'deploy';
+    }
+  });
+
   test('a tier name with a newline cannot split the decision line', async () => {
     state.runners = [];
     const result = await runAction({ candidates: '- labels: self-hosted\n  name: "a\\n::add-mask::boom"\n- ubuntu-24.04', token: 'test-token' });
