@@ -97,7 +97,7 @@ describe('without the API', () => {
     expect(result.outputs).toMatchObject({ 'self-hosted': 'false', reason: 'untrusted run (event issue_comment is not allowed on self-hosted runners)' });
   });
 
-  test('untrusted: allow lets an event outside the allowed list reach the normal decision', async () => {
+  test('untrusted: allow lets an event outside the allowed list use a forced self-hosted tier', async () => {
     const event = { repository: { full_name: 'acme/app', private: false } };
     const result = await runAction({ labels: 'self-hosted', token: 'test-token', untrusted: 'allow', force: 'self-hosted' }, event, 'issue_comment');
     expect(result.outputs).toMatchObject({ 'self-hosted': 'true', reason: 'forced to self-hosted' });

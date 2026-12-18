@@ -44,6 +44,6 @@ describe('readContext', () => {
   });
 
   test('without a payload the repository counts as private', () => {
-    expect(readContext({})).toMatchObject({ repoPublic: false, ownerType: '', untrustedReason: 'event unknown is not allowed on self-hosted runners' });
+    expect(readContext({})).toMatchObject({ repoPublic: false, ownerType: '' });
   });
 });

@@ -29,7 +29,7 @@ This copy does not track upstream. Upstream changes are not merged automatically
 3. README: replaced the upstream badges with this repository's `ci` badge, removed the release text and the section for coding agents; usage examples call the action by full commit SHA. `package.json` links (`homepage`, `bugs`, `repository`) point to this repository; the author and the license stay as upstream.
 4. Added `PROVENANCE.md`, `SECURITY.md` and `CODEOWNERS`.
 
-`src/`, `action.yml`, `dist/` and the tests are unchanged in this first step. The release tooling devDependencies (semantic-release and its tree) are still in `package.json` and `bun.lock`: removing them changes the lockfile, so it is a separate pull request. Updates of the pinned actions are manual for now.
+`src/`, `action.yml`, `dist/` and the tests were unchanged in this first step. The release tooling devDependencies (semantic-release and its tree) stayed in `package.json` and `bun.lock` at that step, because removing them changes the lockfile. The second step removes them. Updates of the pinned actions are manual for now.
 
 ## Changes made in the second step
 

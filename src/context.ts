@@ -28,13 +28,13 @@ function readPayload(path: string | undefined): EventPayload {
 }
 
 // Only these events may reach self-hosted runners. Any other event, including one GitHub adds later, is untrusted.
-const TRUSTED_EVENTS = new Set(['push', 'pull_request', 'merge_group', 'workflow_dispatch', 'schedule']);
+const ALLOWED_EVENTS = new Set(['push', 'pull_request', 'merge_group', 'workflow_dispatch', 'schedule']);
 const UNTRUSTED_ACTORS = new Set(['dependabot[bot]']);
 
 export function untrustedReason(eventName: string, actor: string, payload: EventPayload) {
   if (eventName === 'pull_request_target') return 'pull_request_target event';
   if (UNTRUSTED_ACTORS.has(actor)) return `actor ${actor}`;
-  if (!TRUSTED_EVENTS.has(eventName)) return `event ${eventName || 'unknown'} is not allowed on self-hosted runners`;
+  if (!ALLOWED_EVENTS.has(eventName)) return `event ${eventName || 'unknown'} is not allowed on self-hosted runners`;
   if (eventName !== 'pull_request') return '';
   const head = payload.pull_request?.head?.repo?.full_name;
   const base = payload.repository?.full_name;

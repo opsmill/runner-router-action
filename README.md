@@ -15,7 +15,7 @@ GitHub has no native fallback ([community discussion](https://github.com/orgs/co
 - **Autoscaler-aware** — with `capacity`, a self-hosted tier backed by an autoscaler (ephemeral runners started on demand, e.g. ARC or a runner-node supervisor) also takes jobs while fewer than `capacity` of its runners are busy and one is online, instead of overflowing whenever the warm runners happen to be busy.
 - **Several routes, one API pass** — `pools` (e.g. `test` and `build`) share one token and one runner listing.
 - **Correct counting** — only runners in runner groups this repository _and workflow_ may use, skipping runners whose version GitHub no longer serves.
-- **Safe by default** — only `push`, `pull_request`, `merge_group`, `workflow_dispatch` and `schedule` can reach self-hosted runners, and fork pull requests, `pull_request_target` and Dependabot never do; any API or credential error selects the fallback with a warning.
+- **Safe by default** — a run gets a self-hosted tier only if its event is `push`, `pull_request`, `merge_group`, `workflow_dispatch` or `schedule`, and never for fork pull requests, `pull_request_target` or Dependabot; any API or credential error selects the fallback with a warning.
 - **Wait for capacity** — optionally re-check for a few seconds before overflowing.
 - **One config for every repository** — put the pools in an organization variable or a file; every input can come from `config`.
 - **GitHub App or token**; org, repo and enterprise runners; GitHub Enterprise Server; retries with backoff; job summary and annotations.
@@ -245,7 +245,7 @@ All inputs are optional; defaults apply when an input is empty or unset.
 | `min-idle`        | `1`                | Available runners a self-hosted tier needs.                                                                          |
 | `match`           | `idle`             | `idle` (online and not busy) or `online` (busy count too).                                                           |
 | `force`           | `auto`             | `auto`, `self-hosted` (first enabled self-hosted tier), `fallback` (first enabled runs-on tier).                     |
-| `untrusted`       | `fallback`         | `fallback` keeps every event except `push`, `pull_request`, `merge_group`, `workflow_dispatch` and `schedule`, plus fork PRs, `pull_request_target` and Dependabot, off self-hosted runners; `allow` disables the guard. |
+| `untrusted`       | `fallback`         | `fallback` keeps untrusted runs (see Security) off the self-hosted runners; `allow` disables the guard for each run. |
 | `scope`           | `auto`             | `auto` (org for organizations, repo for users) or a list of `org`, `repo`, `enterprise`.                             |
 | `owner`           | repository owner   | Organization/user that owns the runners.                                                                             |
 | `repository`      | current repository | `owner/repo` for repo scope and runner-group visibility.                                                             |
@@ -304,7 +304,7 @@ Every run writes a summary (disable with `summary: false`): one row per pool wit
 
 ## Security
 
-- With `untrusted: fallback` (default), only `push`, `pull_request`, `merge_group`, `workflow_dispatch` and `schedule` runs can reach self-hosted runners. Every other event (for example `issue_comment`, `workflow_run`), pull requests from forks, `pull_request_target` runs and Dependabot runs get a `runs-on` tier without credentials or API calls.
+- With `untrusted: fallback` (default), a run gets a self-hosted tier only if its event is `push`, `pull_request`, `merge_group`, `workflow_dispatch` or `schedule`. Every other event (for example `issue_comment`, `workflow_run`), pull requests from forks, `pull_request_target` runs and Dependabot runs get a `runs-on` tier without credentials or API calls.
 - App tokens are limited to reading runners (`organization_self_hosted_runners: read` / `administration: read` for this repository) and revoked when the step ends; tokens are masked in logs.
 - `config-file` cannot relax the untrusted guard or change the API URL, and is ignored for untrusted runs. Error and warning lines are escaped; some other log lines print API values as they are. In a public repository, set `summary: false` and `annotate: none`.
 - The action has no runtime network access beyond the GitHub API URL and ships as a single bundled file (`dist/index.mjs`).
