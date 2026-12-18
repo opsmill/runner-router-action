@@ -36,6 +36,10 @@ This copy does not track upstream. Upstream changes are not merged automatically
 1. Event allowlist in `src/context.ts` (and the rebuilt `dist/index.mjs`): only `push`, `pull_request`, `merge_group`, `workflow_dispatch` and `schedule` can reach self-hosted runners. Upstream treated every event it did not list as dangerous (`pull_request_target`, Dependabot, fork pull requests) as trusted, for example `issue_comment` and `workflow_run`. An empty event name is also untrusted. `untrusted: allow` still switches the guard off.
 2. Removed `semantic-release` and its three `@semantic-release/*` plugins from `devDependencies`. The lockfile went from 543 to 59 entries. No remaining package changed version or integrity hash, and the runtime dependencies `yaml` and `zod` are unchanged.
 
+## Changes made to the log lines
+
+1. `src/main.ts`: plain log lines and job summary cells now replace control characters and line separators with a space (`log` and `oneLine`). Before, the retry messages (owner, path and API error text), the decision line (tier names and reasons) and the notes for skipped runner groups and deprecated runners (group and runner names) were printed as they were, so a newline followed by `::`, or `##[` anywhere, in one of these values could start a workflow command. The runner reads `##[` anywhere in a line. Plain log lines now write it as `## [`. Workflow command lines were already escaped. Action outputs keep the original values. `dist/index.mjs` is rebuilt.
+
 ## Rules for using and updating this copy
 
 - Call the action by full 40-character commit SHA. This repository does not publish tags, and its rules forbid creating them. Check that the SHA is a commit of `main` of this repository (on a clone, `git branch -r --contains <sha>` must list `origin/main`): GitHub also resolves the commit SHAs of forks under the parent's name.
